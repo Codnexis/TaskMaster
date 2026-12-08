@@ -135,6 +135,25 @@
               <div class="focus-graphic" aria-hidden="true"><span class="focus-sun"></span><span class="focus-cloud cloud-one"></span><span class="focus-cloud cloud-two"></span><span class="focus-hill hill-back"></span><span class="focus-hill hill-front"></span><span class="focus-star">✦</span></div>
               <div class="focus-copy"><span class="focus-kicker">A gentle reminder</span><h3>Focus on progress,<br />not perfection.</h3><p>Every task you finish is a win worth celebrating.</p></div>
             </section>
+            <section class="panel notification-settings-panel" aria-labelledby="notification-settings-title">
+              <div class="notification-settings-heading">
+                <div><p class="eyebrow">STAY ON TRACK</p><h2 id="notification-settings-title">Notifications</h2></div>
+                <svg class="notification-bell" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" /><path d="M10 21h4" /></svg>
+              </div>
+              <p class="notification-status" id="notification-status" role="status" aria-live="polite">Checking notification support…</p>
+              <p class="notification-help" id="notification-help"></p>
+              <div class="notification-options" id="notification-options">
+                <label class="notification-option"><input id="task-reminder-setting" type="checkbox" checked /><span>Task reminders</span></label>
+                <label class="notification-option"><input id="deadline-reminder-setting" type="checkbox" checked /><span>Upcoming deadlines</span></label>
+                <label class="notification-option"><input id="overdue-reminder-setting" type="checkbox" checked /><span>Overdue task alerts</span></label>
+                <label class="notification-option"><input id="daily-reminder-setting" type="checkbox" /><span>Daily pending-task reminder</span></label>
+                <label class="notification-time-setting" for="daily-reminder-time">Daily reminder time<input id="daily-reminder-time" type="time" value="09:00" /></label>
+              </div>
+              <div class="notification-actions">
+                <button class="button button-primary" id="enable-notifications" type="button">Enable notifications</button>
+                <button class="button button-secondary" id="disable-notifications" type="button" hidden>Disable all</button>
+              </div>
+            </section>
           </aside>
         </section>
         </div>

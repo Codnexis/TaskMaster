@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "taskmaster-app-v1";
+const CACHE_NAME = "taskmaster-app-v2";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -37,6 +37,7 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   const requestUrl = new URL(request.url);
   if (request.method !== "GET" || requestUrl.origin !== self.location.origin) return;
+  if (requestUrl.pathname.startsWith("/api/")) return;
 
   if (request.mode === "navigate") {
     event.respondWith(
@@ -65,4 +66,49 @@ self.addEventListener("fetch", (event) => {
       return response;
     })),
   );
+});
+
+self.addEventListener("push", (event) => {
+  let payload = {};
+  if (event.data) {
+    try {
+      payload = event.data.json();
+    } catch {
+      payload = { body: event.data.text() };
+    }
+  }
+
+  const notificationUrl = new URL(payload.url || "/", self.location.origin);
+  if (notificationUrl.origin !== self.location.origin) {
+    notificationUrl.href = self.location.origin;
+  }
+
+  event.waitUntil(self.registration.showNotification(payload.title || "TaskMaster", {
+    body: payload.body || "You have an update about your tasks.",
+    icon: "/assets/task-logo.png",
+    badge: "/assets/app-icon-192.png",
+    tag: typeof payload.tag === "string" ? payload.tag : undefined,
+    renotify: false,
+    data: { url: `${notificationUrl.pathname}${notificationUrl.search}${notificationUrl.hash}` },
+    actions: [{ action: "open", title: "View" }],
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const requestedUrl = new URL(event.notification.data?.url || "/", self.location.origin);
+  const targetUrl = requestedUrl.origin === self.location.origin
+    ? requestedUrl.href
+    : self.location.origin;
+
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if (new URL(client.url).origin !== self.location.origin) continue;
+      await client.navigate(targetUrl);
+      await client.focus();
+      return;
+    }
+    await self.clients.openWindow(targetUrl);
+  })());
 });

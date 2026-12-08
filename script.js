@@ -8,6 +8,16 @@ const TIMETABLE_STORE = "timetable";
 const LEGACY_STORAGE_KEY = "taskmaster.tasks.v1";
 const THEME_KEY = "taskmaster.theme.v1";
 const THOUGHT_STATE_KEY = "taskmaster.daily-thought.v1";
+const NOTIFICATION_API = "/api/notifications";
+const DEFAULT_NOTIFICATION_SETTINGS = {
+  enabled: false,
+  taskReminders: true,
+  deadlineReminders: true,
+  overdueReminders: true,
+  dailyEnabled: false,
+  dailyTime: "09:00",
+  timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+};
 const CATEGORIES = ["Personal", "Work", "Study", "Shopping"];
 const PRIORITIES = ["High", "Medium", "Low"];
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -74,6 +84,16 @@ const el = {
   menuHistory: document.querySelector("#menu-history"),
   menuTimetable: document.querySelector("#menu-timetable"),
   installButton: document.querySelector("#install-app"),
+  notificationStatus: document.querySelector("#notification-status"),
+  notificationHelp: document.querySelector("#notification-help"),
+  notificationOptions: document.querySelector("#notification-options"),
+  taskReminderSetting: document.querySelector("#task-reminder-setting"),
+  deadlineReminderSetting: document.querySelector("#deadline-reminder-setting"),
+  overdueReminderSetting: document.querySelector("#overdue-reminder-setting"),
+  dailyReminderSetting: document.querySelector("#daily-reminder-setting"),
+  dailyReminderTime: document.querySelector("#daily-reminder-time"),
+  enableNotifications: document.querySelector("#enable-notifications"),
+  disableNotifications: document.querySelector("#disable-notifications"),
   historyFullList: document.querySelector("#history-full-list"),
   historyCount: document.querySelector("#history-count"),
   timetableForm: document.querySelector("#timetable-form"),
@@ -134,6 +154,16 @@ let toastTimer;
 let reminderTimer;
 let lastReminderCheck = Date.now();
 let deferredInstallPrompt = null;
+let notificationSettings = { ...DEFAULT_NOTIFICATION_SETTINGS };
+let notificationSavedSettings = { ...DEFAULT_NOTIFICATION_SETTINGS };
+let notificationSupported = false;
+let notificationReady = false;
+let notificationBackendConfigured = false;
+let notificationSubscribed = false;
+let notificationVapidPublicKey = null;
+let notificationSettingsQueue = Promise.resolve();
+let notificationTaskSyncQueue = Promise.resolve();
+let notificationSettingsRevision = 0;
 
 function isValidTask(task) {
   return task && typeof task.id === "string" && typeof task.title === "string" &&
@@ -1057,6 +1087,329 @@ function showToast(message, type = "success") {
   }, 2800);
 }
 
+function isIOSDevice() {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
+function isStandaloneApp() {
+  return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+    window.navigator.standalone === true;
+}
+
+function needsIOSHomeScreenInstall() {
+  return isIOSDevice() && !isStandaloneApp();
+}
+
+function isNotificationServiceEnabled() {
+  return notificationSupported && notificationBackendConfigured &&
+    Notification.permission === "granted" && notificationSubscribed &&
+    notificationSettings.enabled;
+}
+
+function normalizeLocalNotificationSettings(value) {
+  const settings = { ...DEFAULT_NOTIFICATION_SETTINGS, ...value };
+  if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(settings.dailyTime)) {
+    settings.dailyTime = DEFAULT_NOTIFICATION_SETTINGS.dailyTime;
+  }
+  if (typeof settings.timeZone !== "string" || !settings.timeZone) {
+    settings.timeZone = DEFAULT_NOTIFICATION_SETTINGS.timeZone;
+  }
+  return {
+    enabled: settings.enabled === true,
+    taskReminders: settings.taskReminders !== false,
+    deadlineReminders: settings.deadlineReminders !== false,
+    overdueReminders: settings.overdueReminders !== false,
+    dailyEnabled: settings.dailyEnabled === true,
+    dailyTime: settings.dailyTime,
+    timeZone: settings.timeZone,
+  };
+}
+
+function renderNotificationSettings() {
+  if (!el.notificationStatus) return;
+  const permission = notificationSupported ? Notification.permission : "unsupported";
+  const remoteEnabled = notificationSubscribed && notificationSettings.enabled;
+  let status;
+  let state;
+  let help;
+
+  if (!notificationSupported) {
+    status = "Notifications Not Supported";
+    state = "unavailable";
+    help = "This browser does not support the APIs TaskMaster needs for push notifications.";
+  } else if (permission === "denied") {
+    status = "Notifications Blocked";
+    state = "blocked";
+    help = "Allow notifications for TaskMaster in your browser or device settings, then enable them here.";
+  } else if (!notificationReady) {
+    status = "Checking notification service…";
+    state = "pending";
+    help = "Checking whether background push is available.";
+  } else if (!notificationBackendConfigured) {
+    status = "Notification service unavailable";
+    state = "unavailable";
+    help = "The secure push service is not configured or could not be reached.";
+  } else if (remoteEnabled && permission === "granted") {
+    status = "Notifications Enabled";
+    state = "enabled";
+    help = "Task reminders are saved for this browser and device.";
+  } else if (needsIOSHomeScreenInstall()) {
+    status = "Install TaskMaster to enable notifications";
+    state = "pending";
+    help = "On iPhone or iPad, add TaskMaster to your Home Screen and open the installed app first.";
+  } else {
+    status = "Notifications Not Enabled";
+    state = "off";
+    help = "Enable notifications to receive reminders when TaskMaster is closed.";
+  }
+
+  el.notificationStatus.textContent = status;
+  el.notificationStatus.dataset.state = state;
+  el.notificationHelp.textContent = help;
+  el.taskReminderSetting.checked = notificationSettings.taskReminders;
+  el.deadlineReminderSetting.checked = notificationSettings.deadlineReminders;
+  el.overdueReminderSetting.checked = notificationSettings.overdueReminders;
+  el.dailyReminderSetting.checked = notificationSettings.dailyEnabled;
+  el.dailyReminderTime.value = notificationSettings.dailyTime;
+  el.notificationOptions.querySelectorAll("input").forEach((input) => {
+    input.disabled = !isNotificationServiceEnabled();
+  });
+  el.enableNotifications.hidden = remoteEnabled;
+  el.enableNotifications.disabled = !notificationSupported || !notificationReady ||
+    !notificationBackendConfigured || permission === "denied" || needsIOSHomeScreenInstall();
+  el.disableNotifications.hidden = !remoteEnabled;
+}
+
+async function notificationApi(method = "GET", body = null) {
+  const options = {
+    method,
+    credentials: "same-origin",
+    cache: "no-store",
+    headers: {},
+  };
+  if (body) {
+    options.headers["content-type"] = "application/json";
+    options.body = JSON.stringify(body);
+  }
+  const response = await fetch(NOTIFICATION_API, options);
+  let result = {};
+  try {
+    result = await response.json();
+  } catch {
+    result = {};
+  }
+  if (!response.ok) {
+    throw new Error(typeof result.error === "string" ? result.error : "The notification service returned an error.");
+  }
+  return result;
+}
+
+function notificationTaskSnapshot() {
+  return tasks.map((task) => ({
+    id: task.id,
+    title: task.title,
+    dueDate: task.dueDate || "",
+    dueTime: task.dueTime || "",
+    completed: task.completed,
+  }));
+}
+
+async function initializeNotificationSettings() {
+  notificationSupported = window.isSecureContext &&
+    "Notification" in window &&
+    "serviceWorker" in navigator &&
+    "PushManager" in window;
+
+  if (!notificationSupported) {
+    notificationReady = true;
+    renderNotificationSettings();
+    return;
+  }
+
+  try {
+    const data = await notificationApi();
+    notificationBackendConfigured = data.configured === true &&
+      typeof data.vapidPublicKey === "string";
+    notificationVapidPublicKey = notificationBackendConfigured ? data.vapidPublicKey : null;
+    notificationSettings = normalizeLocalNotificationSettings(data.settings);
+    notificationSavedSettings = { ...notificationSettings };
+    notificationSubscribed = data.subscribed === true;
+
+    if (notificationSubscribed && Notification.permission !== "granted") {
+      await notificationApi("POST", { action: "disable" });
+      notificationSubscribed = false;
+      notificationSettings = { ...DEFAULT_NOTIFICATION_SETTINGS };
+      notificationSavedSettings = { ...notificationSettings };
+    } else if (notificationSubscribed) {
+      const registration = await navigator.serviceWorker.getRegistration();
+      const subscription = registration ? await registration.pushManager.getSubscription() : null;
+      if (!subscription) {
+        await notificationApi("POST", { action: "disable" });
+        notificationSubscribed = false;
+        notificationSettings = { ...DEFAULT_NOTIFICATION_SETTINGS };
+        notificationSavedSettings = { ...notificationSettings };
+      }
+    }
+  } catch (error) {
+    console.error("Could not load TaskMaster notification settings.", error);
+    notificationBackendConfigured = false;
+    notificationVapidPublicKey = null;
+  } finally {
+    notificationReady = true;
+    renderNotificationSettings();
+  }
+
+  if (isNotificationServiceEnabled()) {
+    syncNotificationTasks().catch((error) => {
+      console.error("Could not synchronize tasks with the push service.", error);
+      showToast("Notifications are enabled, but task reminders could not be synchronized.", "error");
+    });
+  }
+}
+
+function decodeVapidPublicKey(value) {
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
+  const binary = atob(padded);
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+}
+
+async function enableTaskNotifications() {
+  if (!notificationSupported || !notificationReady || !notificationBackendConfigured ||
+      !notificationVapidPublicKey) {
+    renderNotificationSettings();
+    return;
+  }
+  if (needsIOSHomeScreenInstall()) {
+    renderNotificationSettings();
+    showToast("Add TaskMaster to your Home Screen before enabling iPhone or iPad notifications.", "error");
+    return;
+  }
+
+  try {
+    let permission = Notification.permission;
+    if (permission === "default") permission = await Notification.requestPermission();
+    if (permission !== "granted") {
+      renderNotificationSettings();
+      if (permission === "denied") {
+        showToast("Notifications are blocked. Change the browser permission to enable them.", "error");
+      }
+      return;
+    }
+
+    const registration = await navigator.serviceWorker.ready;
+    let subscription = await registration.pushManager.getSubscription();
+    if (!subscription) {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: decodeVapidPublicKey(notificationVapidPublicKey),
+      });
+    }
+
+    const settings = normalizeLocalNotificationSettings({
+      ...notificationSettings,
+      enabled: true,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+    });
+    await notificationApi("POST", {
+      action: "enable",
+      subscription: subscription.toJSON(),
+      settings,
+      tasks: notificationTaskSnapshot(),
+    });
+    notificationSettings = settings;
+    notificationSavedSettings = { ...settings };
+    notificationSubscribed = true;
+    renderNotificationSettings();
+    showToast("Notifications enabled for this browser.");
+  } catch (error) {
+    console.error("Could not enable TaskMaster notifications.", error);
+    renderNotificationSettings();
+    showToast("TaskMaster could not enable notifications. Please try again.", "error");
+  }
+}
+
+async function disableTaskNotifications() {
+  try {
+    await notificationApi("POST", { action: "disable" });
+    notificationSettings = {
+      ...DEFAULT_NOTIFICATION_SETTINGS,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+    };
+    notificationSavedSettings = { ...notificationSettings };
+    notificationSubscribed = false;
+    renderNotificationSettings();
+    const registration = await navigator.serviceWorker.getRegistration();
+    const subscription = registration ? await registration.pushManager.getSubscription() : null;
+    if (subscription) await subscription.unsubscribe();
+    showToast("All TaskMaster notifications have been disabled.");
+  } catch (error) {
+    console.error("Could not disable TaskMaster notifications.", error);
+    if (!notificationSubscribed) {
+      showToast("Notifications are disabled, but this browser could not clear its local subscription.", "error");
+    } else {
+      showToast("TaskMaster could not disable notifications. Please try again.", "error");
+    }
+  }
+}
+
+function saveNotificationSettings() {
+  if (!isNotificationServiceEnabled()) return;
+  const next = normalizeLocalNotificationSettings({
+    enabled: true,
+    taskReminders: el.taskReminderSetting.checked,
+    deadlineReminders: el.deadlineReminderSetting.checked,
+    overdueReminders: el.overdueReminderSetting.checked,
+    dailyEnabled: el.dailyReminderSetting.checked,
+    dailyTime: el.dailyReminderTime.value,
+    timeZone: notificationSettings.timeZone,
+  });
+  const revision = ++notificationSettingsRevision;
+  notificationSettings = next;
+  renderNotificationSettings();
+
+  notificationSettingsQueue = notificationSettingsQueue.then(async () => {
+    await notificationApi("POST", { action: "settings", settings: next });
+    notificationSavedSettings = { ...next };
+  }).catch((error) => {
+    console.error("Could not save TaskMaster notification preferences.", error);
+    if (revision === notificationSettingsRevision) {
+      notificationSettings = { ...notificationSavedSettings };
+      renderNotificationSettings();
+      showToast("Notification preferences could not be saved.", "error");
+    }
+  });
+}
+
+function syncNotificationTasks() {
+  if (!isNotificationServiceEnabled()) return Promise.resolve();
+  const request = notificationTaskSyncQueue.then(() => notificationApi("POST", {
+    action: "sync-tasks",
+    tasks: notificationTaskSnapshot(),
+  }));
+  notificationTaskSyncQueue = request.catch(() => undefined);
+  return request;
+}
+
+async function showTaskCompletionNotification(task) {
+  if (!isNotificationServiceEnabled() || !notificationSettings.taskReminders) return;
+  try {
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (!registration) throw new Error("The TaskMaster service worker is not registered.");
+    await registration.showNotification("🎉 Task completed", {
+      body: task.title,
+      icon: "/assets/task-logo.png",
+      badge: "/assets/app-icon-192.png",
+      tag: `completed-${task.id}-${Date.now()}`,
+      data: { url: `/?taskId=${encodeURIComponent(task.id)}#dashboard` },
+    });
+  } catch (error) {
+    console.error("Could not display the task completion notification.", error);
+    showToast("The task was saved, but its completion notification could not be displayed.", "error");
+  }
+}
+
 function createHistoryEntry(type, action, title, taskId = "") {
   return { id: createId(), type, action, title, taskId, at: new Date().toISOString() };
 }
@@ -1071,6 +1424,19 @@ async function commitTasks(nextTasks, historyEntry, successMessage) {
   try {
     await writeDatabase(historyEntry);
     render();
+    const justCompleted = nextTasks.filter((task) => task.completed &&
+      previousTasks.some((previous) => previous.id === task.id && !previous.completed));
+    justCompleted.forEach((task) => showTaskCompletionNotification(task));
+    let taskSyncFailed = false;
+    if (isNotificationServiceEnabled()) {
+      try {
+        await syncNotificationTasks();
+      } catch (error) {
+        taskSyncFailed = true;
+        console.error("Task saved locally, but notification reminders could not be synchronized.", error);
+        showToast("Task saved, but its reminder could not be synchronized.", "error");
+      }
+    }
     try {
       history = await readHistory();
       renderHistory();
@@ -1083,7 +1449,7 @@ async function commitTasks(nextTasks, historyEntry, successMessage) {
       if (overdueTasksExist()) renderReminderTasks();
       else el.reminderDialog.close();
     }
-    if (successMessage) showToast(successMessage);
+    if (successMessage && !taskSyncFailed) showToast(successMessage);
     return true;
   } catch (error) {
     tasks = previousTasks;
@@ -1341,7 +1707,16 @@ async function startApp() {
     showPageFromHash();
     lastReminderCheck = Date.now();
     scheduleReminder();
-    window.setTimeout(showDailyThought, 350);
+    const taskIdFromNotification = new URLSearchParams(window.location.search).get("taskId");
+    if (taskIdFromNotification) {
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete("taskId");
+      window.history.replaceState(null, "", cleanUrl);
+      window.setTimeout(() => openEditDialog(taskIdFromNotification), 0);
+    } else {
+      window.setTimeout(showDailyThought, 350);
+    }
+    initializeNotificationSettings();
   } catch (error) {
     console.error("Could not initialize TaskMaster’s local database.", error);
     el.list.replaceChildren();
@@ -1354,6 +1729,22 @@ async function startApp() {
 }
 
 el.form.addEventListener("submit", addTask);
+el.enableNotifications.addEventListener("click", enableTaskNotifications);
+el.disableNotifications.addEventListener("click", disableTaskNotifications);
+[
+  el.taskReminderSetting,
+  el.deadlineReminderSetting,
+  el.overdueReminderSetting,
+  el.dailyReminderSetting,
+].forEach((input) => input.addEventListener("change", saveNotificationSettings));
+el.dailyReminderTime.addEventListener("change", saveNotificationSettings);
+window.addEventListener("online", () => {
+  if (!isNotificationServiceEnabled()) return;
+  syncNotificationTasks().catch((error) => {
+    console.error("Could not synchronize tasks after reconnecting.", error);
+    showToast("Task reminders could not be synchronized after reconnecting.", "error");
+  });
+});
 window.addEventListener("resize", setCurrentDate);
 el.list.addEventListener("change", (event) => {
   const checkbox = event.target.closest('[data-action="toggle"]');
