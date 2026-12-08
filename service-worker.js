@@ -8,6 +8,7 @@ const APP_SHELL = [
   "/script.js",
   "/manifest.webmanifest",
   "/assets/task-logo.png",
+  "/assets/app-icon-180.png",
   "/assets/app-icon-192.png",
   "/assets/app-icon-512.png",
 ];

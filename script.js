@@ -1287,7 +1287,7 @@ function initializePWA() {
       .catch((error) => console.error("Could not register TaskMaster for offline use.", error));
   }
 
-  const isStandalone = window.matchMedia("(display-mode: standalone)").matches ||
+  const isStandalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
     window.navigator.standalone === true;
   if (isStandalone) el.installButton.hidden = true;
 
