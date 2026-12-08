@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="TaskMaster helps you organize your day, stay focused, and celebrate every task you complete." />
+    <meta name="theme-color" content="#f6f7fb" />
+    <title>TaskMaster — Make today count</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#dashboard" aria-label="TaskMaster home">
+          <img class="brand-mark" src="assets/task-logo.png" alt="" aria-hidden="true" />
+          <span>Task<span class="brand-accent">Master</span></span>
+        </a>
+        <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="main-menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          <span></span>
+        </button>
+        <nav class="main-menu" id="main-menu" aria-label="Main menu">
+          <a class="menu-link is-current" href="#dashboard" id="menu-dashboard" aria-current="page">Dashboard</a>
+          <a class="menu-link" href="#calendar" id="menu-calendar">Calendar</a>
+          <a class="menu-link" href="#history" id="menu-history">History</a>
+          <a class="menu-link" href="#timetable" id="menu-timetable">Timetable</a>
+        </nav>
+        <div class="topbar-actions">
+          <div class="today-chip"><span class="today-dot" aria-hidden="true"></span><span id="current-date">Today</span></div>
+          <button class="theme-toggle icon-button" id="theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch theme">
+            <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></svg>
+            <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.3A8.5 8.5 0 0 1 8.7 3.8 8.5 8.5 0 1 0 20.2 15.3Z" /></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <div id="dashboard-page">
+        <section class="welcome-section" aria-labelledby="welcome-title">
+          <div>
+            <p class="eyebrow">YOUR PERSONAL WORKSPACE</p>
+            <h1 id="welcome-title">Manage Your Day,<br class="mobile-break" /> One Task at a Time<span class="title-period">.</span></h1>
+            <p class="welcome-copy">A little progress each day adds up to big results.</p>
+          </div>
+          <div class="welcome-art" aria-hidden="true">
+            <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+            <div class="art-check"><svg viewBox="0 0 24 24" fill="none"><path d="m5 12.5 4.3 4.2L19 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /></svg></div>
+            <span class="art-spark spark-one">✦</span><span class="art-spark spark-two">✦</span>
+          </div>
+        </section>
+
+        <section class="stats-grid" aria-label="Task statistics">
+          <article class="stat-card"><div class="stat-icon stat-icon-purple" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="17" rx="2.5" /><path d="M8 2.8v3M16 2.8v3M4 9h16" /></svg></div><div class="stat-copy"><span class="stat-label">Total tasks</span><strong class="stat-value" id="total-count">0</strong></div><span class="stat-note">In your workspace</span></article>
+          <article class="stat-card"><div class="stat-icon stat-icon-green" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.1V12a8 8 0 1 1-4.7-7.3" /><path d="m8.8 11.2 3.2 3.2L21 5.5" /></svg></div><div class="stat-copy"><span class="stat-label">Completed</span><strong class="stat-value" id="completed-count">0</strong></div><span class="stat-note">Nicely done!</span></article>
+          <article class="stat-card"><div class="stat-icon stat-icon-blue" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5l3.2 2" /></svg></div><div class="stat-copy"><span class="stat-label">Pending</span><strong class="stat-value" id="pending-count">0</strong></div><span class="stat-note">Ready when you are</span></article>
+          <article class="stat-card"><div class="stat-icon stat-icon-orange" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4.5 19.5V12m5 7.5V7m5 12.5v-5m5 5V4.5" /></svg></div><div class="stat-copy"><span class="stat-label">Completion</span><strong class="stat-value"><span id="completion-rate">0</span><small>%</small></strong></div><span class="stat-note">You’re making progress</span></article>
+        </section>
+
+        <section class="workspace-grid" aria-label="Manage your tasks">
+          <div class="primary-column">
+            <section class="panel add-panel" aria-labelledby="add-heading">
+              <div class="section-heading"><div><p class="eyebrow">MAKE IT HAPPEN</p><h2 id="add-heading">Add a new task</h2></div><span class="heading-spark" aria-hidden="true">✦</span></div>
+              <form id="task-form" class="task-form">
+                <label class="sr-only" for="task-title">What needs to get done?</label>
+                <div class="task-input-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-7-7h14" /></svg><input id="task-title" name="title" type="text" maxlength="120" placeholder="What needs to get done?" autocomplete="off" required /></div>
+                <div class="form-options">
+                  <label class="select-wrap"><span class="sr-only">Category</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h7v7H4zm9 0h7v7h-7zM4 14.5h7v4H4zm9 0h7v4h-7z" /></svg><select id="task-category" name="category" aria-label="Category"><option value="Personal">Personal</option><option value="Work">Work</option><option value="Study">Study</option><option value="Shopping">Shopping</option></select><span class="select-chevron" aria-hidden="true"></span></label>
+                  <label class="select-wrap"><span class="sr-only">Priority</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20V4m1 1h10l-2.5 3L17 11H7" /></svg><select id="task-priority" name="priority" aria-label="Priority"><option value="Medium">Medium priority</option><option value="High">High priority</option><option value="Low">Low priority</option></select><span class="select-chevron" aria-hidden="true"></span></label>
+                  <label class="date-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2" /><path d="M7.5 3v4m9-4v4M3.5 10h17" /></svg><input id="task-due-date" name="dueDate" type="date" aria-label="Due date (optional)" /></label>
+                  <button class="button button-primary add-button" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-7-7h14" /></svg>Add task</button>
+                </div>
+                <details class="task-extra-fields">
+                  <summary>Add a description or time</summary>
+                  <div class="task-extra-grid">
+                    <label class="field-label" for="task-time">Time <span class="optional-label">(optional)</span><input class="dialog-input" id="task-time" name="dueTime" type="time" /></label>
+                    <label class="field-label task-description-field" for="task-description">Description or notes <span class="optional-label">(optional)</span><textarea class="dialog-input" id="task-description" name="description" rows="2" maxlength="500" placeholder="Add a few helpful details..."></textarea></label>
+                  </div>
+                </details>
+              </form>
+            </section>
+
+            <section class="panel tasks-panel" aria-labelledby="tasks-heading">
+              <div class="tasks-topline"><div><p class="eyebrow">YOUR TO-DO LIST</p><h2 id="tasks-heading">My tasks <span class="task-count-pill" id="visible-count">0</span></h2></div><button class="text-button clear-button" id="clear-completed" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16m-10 4v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" /></svg>Clear completed</button></div>
+              <div class="task-toolbar">
+                <div class="filter-group" role="group" aria-label="Filter tasks">
+                  <button class="filter-button is-active" type="button" data-filter="all" aria-pressed="true">All tasks</button>
+                  <button class="filter-button" type="button" data-filter="active" aria-pressed="false">Active</button>
+                  <button class="filter-button" type="button" data-filter="completed" aria-pressed="false">Completed</button>
+                  <button class="filter-button" type="button" data-filter="high" aria-pressed="false"><span class="filter-priority-dot"></span>High priority</button>
+                </div>
+                <label class="search-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg><span class="sr-only">Search tasks</span><input id="task-search" type="search" placeholder="Search tasks..." autocomplete="off" /><kbd>/</kbd></label>
+              </div>
+              <div class="task-list" id="task-list" aria-live="polite"></div>
+            </section>
+          </div>
+
+          <aside class="side-column" aria-label="Daily progress">
+            <section class="panel progress-panel">
+              <div class="progress-heading"><div><p class="eyebrow">KEEP IT UP</p><h2>Daily progress</h2></div><span class="progress-date" id="progress-date">Today</span></div>
+              <div class="progress-visual"><div class="progress-ring" id="progress-ring" role="img" aria-label="0% of today's tasks completed"><div class="progress-ring-inner"><strong id="daily-progress-rate">0<span>%</span></strong><span>completed</span></div></div></div>
+              <div class="progress-summary"><div><span class="summary-dot summary-dot-done"></span><span>Completed today</span><strong id="daily-completed">0</strong></div><div><span class="summary-dot summary-dot-pending"></span><span>Still to do</span><strong id="daily-pending">0</strong></div></div>
+              <p class="progress-footnote" id="progress-footnote">Small steps make a big difference.</p>
+            </section>
+            <section class="focus-card">
+              <div class="focus-graphic" aria-hidden="true"><span class="focus-sun"></span><span class="focus-cloud cloud-one"></span><span class="focus-cloud cloud-two"></span><span class="focus-hill hill-back"></span><span class="focus-hill hill-front"></span><span class="focus-star">✦</span></div>
+              <div class="focus-copy"><span class="focus-kicker">A gentle reminder</span><h3>Focus on progress,<br />not perfection.</h3><p>Every task you finish is a win worth celebrating.</p></div>
+            </section>
+          </aside>
+        </section>
+        </div>
+
+        <section class="calendar-page" id="calendar-page" aria-labelledby="calendar-title" hidden>
+          <div class="calendar-page-heading">
+            <div>
+              <p class="eyebrow">PLAN YOUR TIME</p>
+              <h1 id="calendar-title">My Calendar</h1>
+              <p class="welcome-copy">See what’s coming up and make room for what matters.</p>
+            </div>
+            <button class="button button-primary calendar-add-button" id="calendar-add-task" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-7-7h14" /></svg>
+              Add task
+            </button>
+          </div>
+
+          <section class="calendar-stats" aria-label="Calendar task statistics">
+            <article class="calendar-stat"><span class="calendar-stat-label">Total scheduled tasks</span><strong id="calendar-total">0</strong></article>
+            <article class="calendar-stat"><span class="calendar-stat-label">Completed</span><strong id="calendar-completed">0</strong></article>
+            <article class="calendar-stat"><span class="calendar-stat-label">Pending</span><strong id="calendar-pending">0</strong></article>
+            <article class="calendar-stat"><span class="calendar-stat-label">Overdue</span><strong id="calendar-overdue">0</strong></article>
+          </section>
+
+          <section class="calendar-layout" id="calendar-layout" aria-label="Task calendar">
+            <div class="panel calendar-main">
+              <div class="calendar-toolbar">
+                <div class="calendar-date-navigation">
+                  <button class="calendar-icon-button" id="calendar-previous" type="button" aria-label="Previous month" title="Previous">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+                  </button>
+                  <h2 id="calendar-period">Month Year</h2>
+                  <button class="calendar-icon-button" id="calendar-next" type="button" aria-label="Next month" title="Next">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+                  </button>
+                  <button class="calendar-today-button" id="calendar-today" type="button">Today</button>
+                </div>
+                <div class="calendar-view-switch" role="group" aria-label="Calendar view">
+                  <button class="calendar-view-button is-active" data-calendar-view="month" type="button" aria-pressed="true">Month</button>
+                  <button class="calendar-view-button" data-calendar-view="week" type="button" aria-pressed="false">Week</button>
+                  <button class="calendar-view-button" data-calendar-view="day" type="button" aria-pressed="false">Day</button>
+                </div>
+              </div>
+              <div class="calendar-filter-bar" role="group" aria-label="Filter calendar tasks">
+                <button class="calendar-filter is-active" data-calendar-filter="all" type="button" aria-pressed="true">All tasks</button>
+                <button class="calendar-filter" data-calendar-filter="pending" type="button" aria-pressed="false">Pending</button>
+                <button class="calendar-filter" data-calendar-filter="completed" type="button" aria-pressed="false">Completed</button>
+                <button class="calendar-filter" data-calendar-filter="high" type="button" aria-pressed="false">High</button>
+                <button class="calendar-filter" data-calendar-filter="medium" type="button" aria-pressed="false">Medium</button>
+                <button class="calendar-filter" data-calendar-filter="low" type="button" aria-pressed="false">Low</button>
+              </div>
+              <div class="calendar-weekdays" id="calendar-weekdays" aria-hidden="true">
+                <span data-short="Sun">Sunday</span><span data-short="Mon">Monday</span><span data-short="Tue">Tuesday</span><span data-short="Wed">Wednesday</span><span data-short="Thu">Thursday</span><span data-short="Fri">Friday</span><span data-short="Sat">Saturday</span>
+              </div>
+              <div class="calendar-grid" id="calendar-grid" aria-live="polite"></div>
+              <div class="calendar-legend" aria-label="Task priority legend">
+                <span><i class="legend-dot legend-high"></i>High priority</span>
+                <span><i class="legend-dot legend-medium"></i>Medium priority</span>
+                <span><i class="legend-dot legend-low"></i>Low priority</span>
+                <span><i class="legend-dot legend-completed"></i>Completed</span>
+              </div>
+            </div>
+            <aside class="panel calendar-side-panel" aria-labelledby="selected-date-title">
+              <div class="selected-date-heading">
+                <div><p class="eyebrow">SELECTED DAY</p><h2 id="selected-date-title">Tasks</h2></div>
+                <span class="selected-date-count" id="selected-date-count">0</span>
+              </div>
+              <button class="calendar-side-add" id="calendar-side-add" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-7-7h14" /></svg>
+                Add a task for this date
+              </button>
+              <div class="calendar-selected-tasks" id="calendar-selected-tasks" aria-live="polite"></div>
+            </aside>
+          </section>
+        </section>
+
+        <section class="page-section history-page" id="history-page" aria-labelledby="history-page-title" hidden>
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">YOUR ACTIVITY</p>
+              <h1 id="history-page-title">Task history</h1>
+              <p class="welcome-copy">A record of the tasks you’ve added, completed and updated.</p>
+            </div>
+          </div>
+          <section class="panel history-page-panel" aria-labelledby="history-list-heading">
+            <div class="page-panel-heading">
+              <div><p class="eyebrow">RECENT ACTIVITY</p><h2 id="history-list-heading">Your activity</h2></div>
+              <span class="page-count" id="history-count">0 events</span>
+            </div>
+            <ol class="history-list history-list-full" id="history-full-list"></ol>
+          </section>
+        </section>
+
+        <section class="page-section timetable-page" id="timetable-page" aria-labelledby="timetable-page-title" hidden>
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">PLAN YOUR WEEK</p>
+              <h1 id="timetable-page-title">My timetable</h1>
+              <p class="welcome-copy">Give your classes, routines and activities a place in your week.</p>
+            </div>
+          </div>
+          <div class="timetable-page-grid">
+            <section class="panel timetable-builder-panel" aria-labelledby="timetable-builder-title">
+              <div class="page-panel-heading">
+                <div><p class="eyebrow">NEW TIME BLOCK</p><h2 id="timetable-builder-title">Add to your week</h2></div>
+              </div>
+              <form class="timetable-form" id="timetable-form">
+                <label class="field-label" for="schedule-title">What are you planning?
+                  <input class="dialog-input" id="schedule-title" type="text" maxlength="100" placeholder="e.g. Mathematics, Gym, Reading" required />
+                </label>
+                <div class="timetable-form-row">
+                  <label class="field-label" for="schedule-day">Day
+                    <select class="dialog-input" id="schedule-day" required>
+                      <option value="Monday">Monday</option><option value="Tuesday">Tuesday</option><option value="Wednesday">Wednesday</option>
+                      <option value="Thursday">Thursday</option><option value="Friday">Friday</option><option value="Saturday">Saturday</option><option value="Sunday">Sunday</option>
+                    </select>
+                  </label>
+                  <label class="field-label" for="schedule-start">From
+                    <input class="dialog-input" id="schedule-start" type="time" required />
+                  </label>
+                  <label class="field-label" for="schedule-end">To
+                    <input class="dialog-input" id="schedule-end" type="time" required />
+                  </label>
+                </div>
+                <button class="button button-primary timetable-add-button" type="submit">Add to timetable</button>
+              </form>
+            </section>
+            <section class="panel timetable-plan-panel" aria-labelledby="schedule-heading">
+              <div class="page-panel-heading timetable-list-heading">
+                <div><p class="eyebrow">YOUR WEEK, AT A GLANCE</p><h2 id="schedule-heading">Your schedule</h2></div>
+                <span class="page-count" id="schedule-count">0 items</span>
+              </div>
+              <div class="timetable-list" id="timetable-list" aria-live="polite"></div>
+            </section>
+          </div>
+        </section>
+      </main>
+      <footer class="footer"><span>Made with <span class="heart" aria-label="love">♥</span> to make your day productive.</span><span class="footer-mark">A little better, every day <span aria-hidden="true">✦</span></span></footer>
+    </div>
+
+    <dialog class="edit-dialog" id="edit-dialog" aria-labelledby="edit-dialog-title">
+      <form class="dialog-form" id="edit-form">
+        <div class="dialog-heading"><div><p class="eyebrow">MAKE A CHANGE</p><h2 id="edit-dialog-title">Edit task</h2></div><button class="icon-button dialog-close" id="close-edit" type="button" aria-label="Close dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div>
+        <input id="edit-task-id" type="hidden" />
+        <label class="field-label" for="edit-task-title">Task name</label><input class="dialog-input" id="edit-task-title" type="text" maxlength="120" required />
+        <div class="dialog-fields">
+          <label class="field-label" for="edit-task-category">Category<select class="dialog-input" id="edit-task-category"><option value="Personal">Personal</option><option value="Work">Work</option><option value="Study">Study</option><option value="Shopping">Shopping</option></select></label>
+          <label class="field-label" for="edit-task-priority">Priority<select class="dialog-input" id="edit-task-priority"><option value="High">High</option><option value="Medium">Medium</option><option value="Low">Low</option></select></label>
+        </div>
+        <label class="field-label" for="edit-task-due-date">Due date <span class="optional-label" id="edit-date-hint">(optional)</span></label><input class="dialog-input" id="edit-task-due-date" type="date" />
+        <div class="dialog-fields">
+          <label class="field-label" for="edit-task-due-time">Time <span class="optional-label">(optional)</span><input class="dialog-input" id="edit-task-due-time" type="time" /></label>
+          <label class="field-label" for="edit-task-description">Description or notes <span class="optional-label">(optional)</span><textarea class="dialog-input dialog-textarea" id="edit-task-description" rows="3" maxlength="500" placeholder="Add a few helpful details..."></textarea></label>
+        </div>
+        <div class="dialog-actions"><button class="button button-secondary" id="cancel-edit" type="button">Cancel</button><button class="button button-primary" type="submit">Save changes</button></div>
+      </form>
+    </dialog>
+    <dialog class="reminder-dialog" id="reminder-dialog" aria-labelledby="reminder-title">
+      <div class="reminder-content">
+        <div class="dialog-heading">
+          <div><p class="eyebrow">A QUICK CHECK-IN</p><h2 id="reminder-title">Unfinished tasks</h2></div>
+          <button class="icon-button dialog-close" id="close-reminder" type="button" aria-label="Dismiss reminder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
+        </div>
+        <p class="reminder-intro" id="reminder-intro">These tasks are past their due date. Move them to today or remove them from your list.</p>
+        <div class="reminder-task-list" id="reminder-task-list"></div>
+        <div class="reminder-footer">
+          <span>We’ll check in again in 30 minutes.</span>
+          <button class="button button-secondary" id="snooze-reminder" type="button">Remind me later</button>
+        </div>
+      </div>
+    </dialog>
+    <dialog class="thought-dialog" id="thought-dialog" aria-labelledby="thought-title">
+      <div class="thought-content">
+        <button class="icon-button dialog-close thought-close" id="close-thought" type="button" aria-label="Close thought"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
+        <span class="thought-spark" aria-hidden="true">✳</span>
+        <p class="eyebrow">A THOUGHT FOR TODAY</p>
+        <h2 id="thought-title">A little encouragement</h2>
+        <p class="thought-date" id="thought-date"></p>
+        <blockquote class="thought-english" id="thought-english"></blockquote>
+        <p class="thought-hindi" id="thought-hindi" lang="hi"></p>
+        <button class="button button-primary thought-done" id="thought-done" type="button">Let’s make today count</button>
+      </div>
+    </dialog>
+    <div class="toast-region" id="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
+  </body>
+</html>
