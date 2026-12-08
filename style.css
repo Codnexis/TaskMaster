@@ -32,11 +32,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .brand-mark svg { width: 23px; height: 23px; }
 .brand-accent { color: var(--purple); }
 .topbar-actions { display: flex; align-items: center; gap: 17px; }
-.today-chip { display: flex; align-items: center; gap: 8px; padding: 9px 13px; color: #656a7f; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; font-size: 12px; font-weight: 600; }
+.today-chip { display: flex; align-items: center; gap: 8px; padding: 9px 13px; color: #656a7f; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .today-dot { width: 7px; height: 7px; border-radius: 50%; background: #64c29a; box-shadow: 0 0 0 3px #e9f8f0; }
 .install-app-button { display: inline-flex; min-height: 39px; flex: 0 0 auto; align-items: center; justify-content: center; gap: 7px; padding: 0 11px; color: #fff; background: linear-gradient(115deg, #8063ed, #6c4ce0); border: 0; border-radius: 9px; box-shadow: 0 5px 12px rgba(112, 82, 220, .2); font-size: 11px; font-weight: 700; cursor: pointer; transition: transform .18s ease, box-shadow .18s ease; }
 .install-app-button:hover { box-shadow: 0 7px 17px rgba(112, 82, 220, .27); transform: translateY(-1px); }
-.install-app-button svg { width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.install-app-button svg { width: 20px; height: 20px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .icon-button { display: inline-grid; flex: 0 0 auto; width: 39px; height: 39px; padding: 0; place-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 11px; cursor: pointer; transition: background .2s, border-color .2s, transform .2s; }
 .icon-button:hover { border-color: #d7d0f7; background: var(--purple-soft); transform: translateY(-1px); }
 .theme-icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; color: #656a7f; }
@@ -295,6 +295,7 @@ body.dark-mode {
   .icon-button { width: 36px; height: 36px; }
   .install-app-button { width: 36px; min-height: 36px; padding: 0; }
   .install-app-button span { display: none; }
+  .install-app-button svg { width: 23px; height: 23px; stroke-width: 2.2; }
   .welcome-section { min-height: 139px; padding-left: 2px; }
   h1 { font-size: 25px; letter-spacing: -.9px; }
   .welcome-copy { max-width: 225px; font-size: 11px; line-height: 1.5; }
@@ -871,6 +872,7 @@ body.dark-mode {
   .topbar-actions { gap: 4px; }
   .today-chip { max-width: 70px; gap: 4px; padding: 6px; font-size: 8px; }
   .install-app-button { width: 30px; min-height: 30px; }
+  .install-app-button svg { width: 22px; height: 22px; }
 }
 
 .brand-mark {

@@ -563,10 +563,9 @@ function setCurrentDate() {
   const now = new Date();
   const fullDate = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(now);
   const shortDate = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" }).format(now);
-  const compactDate = `${new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(now)} ${new Intl.NumberFormat().format(now.getDate())}`;
+  const compactDate = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(now);
   const isCompact = window.matchMedia && window.matchMedia("(max-width: 380px)").matches;
-  const isShort = window.matchMedia && window.matchMedia("(max-width: 540px)").matches;
-  el.date.textContent = isCompact ? compactDate : isShort ? shortDate : fullDate;
+  el.date.textContent = isCompact ? compactDate : shortDate;
   el.date.title = fullDate;
   el.progressDate.textContent = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(now);
 }
