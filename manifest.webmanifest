@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "TaskMaster — To-Do List, Calendar & Weekly Planner",
+  "short_name": "TaskMaster",
+  "description": "Organize tasks, track daily progress, manage deadlines, and plan your week.",
+  "lang": "en",
+  "start_url": "/#dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6f7fb",
+  "theme_color": "#f6f7fb",
+  "icons": [
+    {
+      "src": "/assets/app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

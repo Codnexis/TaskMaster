@@ -73,6 +73,7 @@ const el = {
   menuCalendar: document.querySelector("#menu-calendar"),
   menuHistory: document.querySelector("#menu-history"),
   menuTimetable: document.querySelector("#menu-timetable"),
+  installButton: document.querySelector("#install-app"),
   historyFullList: document.querySelector("#history-full-list"),
   historyCount: document.querySelector("#history-count"),
   timetableForm: document.querySelector("#timetable-form"),
@@ -132,6 +133,7 @@ let calendarFilter = "all";
 let toastTimer;
 let reminderTimer;
 let lastReminderCheck = Date.now();
+let deferredInstallPrompt = null;
 
 function isValidTask(task) {
   return task && typeof task.id === "string" && typeof task.title === "string" &&
@@ -1279,6 +1281,51 @@ function setFormDisabled(disabled) {
   el.form.querySelectorAll("input, select, textarea, button").forEach((control) => { control.disabled = disabled; });
 }
 
+function initializePWA() {
+  if ("serviceWorker" in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register("/service-worker.js")
+      .catch((error) => console.error("Could not register TaskMaster for offline use.", error));
+  }
+
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true;
+  if (isStandalone) el.installButton.hidden = true;
+
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+  });
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    el.installButton.hidden = true;
+    showToast("TaskMaster has been installed.", "success");
+  });
+  el.installButton.addEventListener("click", async () => {
+    if (!deferredInstallPrompt) {
+      const isAppleMobile = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      showToast(
+        isAppleMobile
+          ? "In Safari, tap Share, then choose Add to Home Screen."
+          : "Use your browser menu to choose Install app or Add to Home screen.",
+        "success",
+      );
+      return;
+    }
+
+    const installPrompt = deferredInstallPrompt;
+    deferredInstallPrompt = null;
+    try {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice.outcome === "accepted") el.installButton.hidden = true;
+    } catch (error) {
+      console.error("Could not open the TaskMaster install prompt.", error);
+      showToast("TaskMaster could not be installed right now.", "error");
+    }
+  });
+}
+
 async function startApp() {
   setCurrentDate();
   initializeTheme();
@@ -1409,4 +1456,5 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
+initializePWA();
 startApp();
