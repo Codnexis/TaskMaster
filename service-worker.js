@@ -1,11 +1,12 @@
 "use strict";
 
-const CACHE_NAME = "taskmaster-app-v2";
+const CACHE_NAME = "taskmaster-app-v3";
 const APP_SHELL = [
   "/",
   "/index.html",
   "/style.css",
   "/script.js",
+  "/manifest.json",
   "/manifest.webmanifest",
   "/assets/task-logo.png",
   "/assets/app-icon-180.png",
