@@ -1102,6 +1102,11 @@ function needsIOSHomeScreenInstall() {
   return isIOSDevice() && !isStandaloneApp();
 }
 
+function isStaticLocalPreview() {
+  return ["localhost", "127.0.0.1"].includes(window.location.hostname) &&
+    window.location.port !== "8888";
+}
+
 function isNotificationServiceEnabled() {
   return notificationSupported && notificationBackendConfigured &&
     Notification.permission === "granted" && notificationSubscribed &&
@@ -1223,6 +1228,12 @@ async function initializeNotificationSettings() {
     "PushManager" in window;
 
   if (!notificationSupported) {
+    notificationReady = true;
+    renderNotificationSettings();
+    return;
+  }
+
+  if (isStaticLocalPreview()) {
     notificationReady = true;
     renderNotificationSettings();
     return;

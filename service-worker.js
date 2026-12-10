@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "taskmaster-app-v6";
+const CACHE_NAME = "taskmaster-app-v7";
 const APP_SHELL = [
   "/",
   "/index.html",
