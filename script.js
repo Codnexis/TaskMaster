@@ -750,7 +750,7 @@ function render(updateCalendar = true) {
   if (shown.length) shown.forEach((task, index) => el.list.append(createTaskCard(task, index)));
   else el.list.append(emptyState());
   updateStats();
-  if (updateCalendar) renderCalendar();
+  if (updateCalendar && !el.calendarPage.hidden) renderCalendar();
 }
 
 function historyTime(value) {
@@ -1451,29 +1451,24 @@ async function commitTasks(nextTasks, historyEntry, successMessage) {
     const justCompleted = nextTasks.filter((task) => task.completed &&
       previousTasks.some((previous) => previous.id === task.id && !previous.completed));
     justCompleted.forEach((task) => showTaskCompletionNotification(task));
-    let taskSyncFailed = false;
     if (isNotificationServiceEnabled()) {
-      try {
-        await syncNotificationTasks();
-      } catch (error) {
-        taskSyncFailed = true;
+      syncNotificationTasks().catch((error) => {
         console.error("Task saved locally, but notification reminders could not be synchronized.", error);
         showToast("Task saved, but its reminder could not be synchronized.", "error");
-      }
+      });
     }
-    try {
-      history = await readHistory();
+    readHistory().then((entries) => {
+      history = entries;
       renderHistory();
-    } catch (error) {
+    }).catch((error) => {
       console.error("The task was saved, but history could not be refreshed.", error);
       showToast("Task saved, but history could not be refreshed.", "error");
-      return true;
-    }
+    });
     if (el.reminderDialog.open) {
       if (overdueTasksExist()) renderReminderTasks();
       else el.reminderDialog.close();
     }
-    if (successMessage && !taskSyncFailed) showToast(successMessage);
+    if (successMessage) showToast(successMessage);
     return true;
   } catch (error) {
     tasks = previousTasks;
