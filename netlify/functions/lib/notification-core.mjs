@@ -10,7 +10,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_PATTERN = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
-const REMINDER_GRACE_MS = 5 * 60 * 1000;
+const REMINDER_GRACE_MS = 30 * 60 * 1000;
 
 export function normalizeSettings(value = {}) {
   for (const key of ["enabled", "taskReminders", "deadlineReminders", "overdueReminders", "dailyEnabled"]) {
@@ -130,7 +130,7 @@ export function scheduledNotifications(profile, now = new Date()) {
     const scheduledAt = localDateTimeToEpoch(date, time, settings.timeZone);
     if (scheduledAt === null) return;
     const age = now.getTime() - scheduledAt;
-    if (age >= 0 && age < REMINDER_GRACE_MS) notifications.push(notification);
+    if (age >= -REMINDER_GRACE_MS && age < REMINDER_GRACE_MS) notifications.push(notification);
   };
 
   if (settings.dailyEnabled && pending.length) {

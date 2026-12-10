@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "taskmaster-app-v3";
+const CACHE_NAME = "taskmaster-app-v6";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -8,16 +8,20 @@ const APP_SHELL = [
   "/script.js",
   "/manifest.json",
   "/manifest.webmanifest",
-  "/assets/task-logo.png",
-  "/assets/app-icon-180.png",
-  "/assets/app-icon-192.png",
-  "/assets/app-icon-512.png",
+  "/assets/task-logo.webp",
+  "/assets/app-icon-180.webp",
+  "/assets/app-icon-192.webp",
+  "/assets/app-icon-512.webp",
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
+      .then((cache) => Promise.all(APP_SHELL.map(async (url) => {
+        const response = await fetch(url, { cache: "reload" });
+        if (!response.ok) throw new Error(`Could not cache ${url}.`);
+        await cache.put(url, response);
+      })))
       .then(() => self.skipWaiting()),
   );
 });
@@ -86,8 +90,8 @@ self.addEventListener("push", (event) => {
 
   event.waitUntil(self.registration.showNotification(payload.title || "TaskMaster", {
     body: payload.body || "You have an update about your tasks.",
-    icon: "/assets/task-logo.png",
-    badge: "/assets/app-icon-192.png",
+    icon: "/assets/task-logo.webp",
+    badge: "/assets/app-icon-192.webp",
     tag: typeof payload.tag === "string" ? payload.tag : undefined,
     renotify: false,
     data: { url: `${notificationUrl.pathname}${notificationUrl.search}${notificationUrl.hash}` },

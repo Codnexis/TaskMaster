@@ -223,6 +223,18 @@ export default async function handler(request) {
       );
     }
 
+    if (
+      body.action !== "settings" &&
+      body.action !== "sync-tasks"
+    ) {
+      return response(
+        request,
+        { error: "Unknown action." },
+        400,
+        newSessionId
+      );
+    }
+
     const profile = await readProfile(sessionId);
 
     if (!profile.subscription || !profile.settings.enabled) {
@@ -255,12 +267,6 @@ export default async function handler(request) {
       return response(request, { ok: true }, 200, newSessionId);
     }
 
-    return response(
-      request,
-      { error: "Unknown action." },
-      400,
-      newSessionId
-    );
   } catch (error) {
     if (
       error instanceof TypeError ||

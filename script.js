@@ -152,6 +152,7 @@ let calendarView = "month";
 let calendarFilter = "all";
 let toastTimer;
 let reminderTimer;
+let searchRenderFrame = 0;
 let lastReminderCheck = Date.now();
 let deferredInstallPrompt = null;
 let notificationSettings = { ...DEFAULT_NOTIFICATION_SETTINGS };
@@ -742,14 +743,14 @@ function updateStats() {
     : "Add a task due today to track your daily progress.";
 }
 
-function render() {
+function render(updateCalendar = true) {
   const shown = visibleTasks();
   el.list.replaceChildren();
   el.visible.textContent = String(shown.length);
   if (shown.length) shown.forEach((task, index) => el.list.append(createTaskCard(task, index)));
   else el.list.append(emptyState());
   updateStats();
-  renderCalendar();
+  if (updateCalendar) renderCalendar();
 }
 
 function historyTime(value) {
@@ -1244,11 +1245,12 @@ async function initializeNotificationSettings() {
     } else if (notificationSubscribed) {
       const registration = await navigator.serviceWorker.getRegistration();
       const subscription = registration ? await registration.pushManager.getSubscription() : null;
-      if (!subscription) {
+      if (!subscription || !subscriptionUsesVapidKey(subscription, notificationVapidPublicKey)) {
         await notificationApi("POST", { action: "disable" });
         notificationSubscribed = false;
         notificationSettings = { ...DEFAULT_NOTIFICATION_SETTINGS };
         notificationSavedSettings = { ...notificationSettings };
+        if (subscription) await subscription.unsubscribe();
       }
     }
   } catch (error) {
@@ -1273,6 +1275,16 @@ function decodeVapidPublicKey(value) {
   const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
   const binary = atob(padded);
   return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+}
+
+function subscriptionUsesVapidKey(subscription, publicKey) {
+  const applicationServerKey = subscription?.options?.applicationServerKey;
+  if (!applicationServerKey) return true;
+
+  const actual = new Uint8Array(applicationServerKey);
+  const expected = decodeVapidPublicKey(publicKey);
+  return actual.length === expected.length &&
+    actual.every((byte, index) => byte === expected[index]);
 }
 
 async function enableTaskNotifications() {
@@ -1300,7 +1312,8 @@ async function enableTaskNotifications() {
 
     const registration = await navigator.serviceWorker.ready;
     let subscription = await registration.pushManager.getSubscription();
-    if (!subscription) {
+    if (!subscription || !subscriptionUsesVapidKey(subscription, notificationVapidPublicKey)) {
+      if (subscription) await subscription.unsubscribe();
       subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: decodeVapidPublicKey(notificationVapidPublicKey),
@@ -1399,8 +1412,8 @@ async function showTaskCompletionNotification(task) {
     if (!registration) throw new Error("The TaskMaster service worker is not registered.");
     await registration.showNotification("🎉 Task completed", {
       body: task.title,
-      icon: "/assets/task-logo.png",
-      badge: "/assets/app-icon-192.png",
+      icon: "/assets/task-logo.webp",
+      badge: "/assets/app-icon-192.webp",
       tag: `completed-${task.id}-${Date.now()}`,
       data: { url: `/?taskId=${encodeURIComponent(task.id)}#dashboard` },
     });
@@ -1624,7 +1637,7 @@ function setFilter(filter) {
     button.classList.toggle("is-active", selected);
     button.setAttribute("aria-pressed", String(selected));
   });
-  render();
+  render(false);
 }
 
 function setTheme(theme) {
@@ -1757,7 +1770,11 @@ el.list.addEventListener("click", (event) => {
   if (button.dataset.action === "delete") deleteTask(button.dataset.taskId);
 });
 el.filters.forEach((button) => button.addEventListener("click", () => setFilter(button.dataset.filter)));
-el.search.addEventListener("input", () => { searchQuery = el.search.value; render(); });
+el.search.addEventListener("input", () => {
+  searchQuery = el.search.value;
+  window.cancelAnimationFrame(searchRenderFrame);
+  searchRenderFrame = window.requestAnimationFrame(() => render(false));
+});
 el.clear.addEventListener("click", clearCompletedTasks);
 el.editForm.addEventListener("submit", saveEditedTask);
 el.closeEdit.addEventListener("click", closeEditDialog);
